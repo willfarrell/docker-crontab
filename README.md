@@ -1,12 +1,18 @@
 # crontab
 
 > [!WARNING]
-> **Project sunset notice**
+> **Project Archived**
 >
-> UPDATE: 2026.04.14: `cronduit` v1 is available. Please give it a try! File any issues that you encounter.
+> Please migrate to [SimplicityGuy/cronduit](https://github.com/SimplicityGuy/cronduit). It supports everything this project supported, and more!
 >
-> Active development on `docker-crontab` has ended. Work is now focused on its successor, [SimplicityGuy/cronduit](https://github.com/SimplicityGuy/cronduit) — please follow that repository for progress. Once `cronduit` reaches a stable release, this repository will be archived.
-
+> Feedback, issues, discussion welcome!
+>
+> UPDATES:
+>  - 2026.04.14: `cronduit` v1 is available. Please give it a try! File any issues that you encounter.
+>  - 2026.05.24: `cronduit` v1.2.1 is available.
+>  - 2026.05.24: `docker-crontab` is archived. 🪦
+>
+> 
 <div align="center">
 
 [![Build](https://github.com/SimplicityGuy/docker-crontab/actions/workflows/build.yml/badge.svg)](https://github.com/SimplicityGuy/docker-crontab/actions/workflows/build.yml)

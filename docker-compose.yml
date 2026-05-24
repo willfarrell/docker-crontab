@@ -1,14 +1,20 @@
-version: "2.1"
-
 services:
   myapp:
-    image: alpine:3.5
+    image: alpine:3.23
     restart: always
     command: "sh -c 'while :; do sleep 1; done'"
 
   crontab:
-    build: .
+    depends_on:
+      - myapp
+    build:
+      context: .
+      args:
+        # Set this to match your host's docker group ID
+        # You can find it with: getent group docker | cut -d: -f3
+        # Or alternatively: stat -c '%g' /var/run/docker.sock
+        DOCKER_GID: 999
     restart: always
     volumes:
      - "/var/run/docker.sock:/var/run/docker.sock:ro"
-     - "${PWD}/config-samples/config.sample.mapping.json:/opt/crontab/config.json:rw"
+     - "${PWD}/config-samples/config.sample.mapping.json:/opt/crontab/config.json:ro"

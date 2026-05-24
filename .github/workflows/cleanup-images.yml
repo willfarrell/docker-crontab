@@ -1,0 +1,30 @@
+---
+name: Cleanup Docker Images
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 15 * *"  # Monthly on the 15th at midnight UTC
+
+concurrency:
+  group: cleanup-images
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      packages: write  # Required to delete packages
+      contents: read
+    steps:
+      - name: 🧹 Cleanup Docker Images
+        uses: dataaxiom/ghcr-cleanup-action@cd0cdb900b5dbf3a6f2cc869f0dbb0b8211f50c4  # v1.0.16
+        with:
+          delete-partial-images: true
+          delete-untagged: true
+          keep-n-tagged: 2
+          older-than: 30 days
+          token: ${{ secrets.GITHUB_TOKEN }}
+          package: crontab
+          owner: ${{ github.repository_owner }}

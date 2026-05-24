@@ -1,6 +1,14 @@
 .idea
 *.iml
-
-config.json
 .vscode
 .DS_Store
+
+config.json
+config.working.json
+
+jobs/
+projects/
+
+# Backup files created by update script
+*.backup-*
+backups/

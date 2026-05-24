@@ -1,26 +1,63 @@
-FROM alpine:3.12 as rq-build
+FROM docker:29.3.1-dind-alpine3.23 AS release
 
-ENV RQ_VERSION=1.0.2
-WORKDIR /root/
+ARG BUILD_DATE=""
 
-RUN apk --update add upx \
-    && wget https://github.com/dflemstr/rq/releases/download/v${RQ_VERSION}/rq-v${RQ_VERSION}-x86_64-unknown-linux-musl.tar.gz \
-    && tar -xvf rq-v1.0.2-x86_64-unknown-linux-musl.tar.gz \
-    && upx --brute rq
+LABEL org.opencontainers.image.title="crontab" \
+      org.opencontainers.image.description="A docker job scheduler (aka crontab for docker)." \
+      org.opencontainers.image.authors="robert@simplicityguy.com" \
+      org.opencontainers.image.source="https://github.com/SimplicityGuy/docker-crontab/blob/main/Dockerfile" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.base.name="docker.io/library/docker"
 
-FROM library/docker:stable
-
-COPY --from=rq-build /root/rq /usr/local/bin
+# Build argument for docker group ID, default to 999 which is common
+ARG DOCKER_GID=999
 
 ENV HOME_DIR=/opt/crontab
-RUN apk add --no-cache --virtual .run-deps gettext jq bash tini \
-    && mkdir -p ${HOME_DIR}/jobs ${HOME_DIR}/projects \
-    && adduser -S docker -D
 
-COPY docker-entrypoint /
-ENTRYPOINT ["/sbin/tini", "--", "/docker-entrypoint"]
+# Set shell with pipefail option to ensure pipe failures are caught
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
+
+#hadolint ignore=DL3018
+RUN apk update --quiet && \
+    apk upgrade --quiet && \
+    apk add --quiet --no-cache \
+        bash \
+        coreutils \
+        curl \
+        gettext \
+        jq \
+        su-exec \
+        tini \
+        wget \
+        yq-go \
+        shadow && \
+    rm /var/cache/apk/* && \
+    rm -rf /etc/periodic /etc/crontabs/root && \
+    # Set SUID on crontab command so it can modify crontab files
+    chmod u+s /usr/bin/crontab && \
+    # Remove docker group if it exists
+    getent group docker > /dev/null && delgroup docker || true && \
+    # Validate DOCKER_GID is a number
+    case "${DOCKER_GID}" in \
+        ''|*[!0-9]*) echo "DOCKER_GID must be a number, got: '${DOCKER_GID}'"; exit 1 ;; \
+    esac && \
+    # Check if GID is in use, if so use a different one
+    (getent group | grep -q ":${DOCKER_GID}:" && addgroup docker || addgroup -g ${DOCKER_GID} docker) && \
+    # Create docker user and add to docker group
+    adduser -S docker -D -G docker && \
+    mkdir -p ${HOME_DIR}/jobs ${HOME_DIR}/crontabs && \
+    chown -R docker:docker ${HOME_DIR}
+
+COPY entrypoint.sh /opt
+
+ENTRYPOINT ["/sbin/tini", "--", "/opt/entrypoint.sh"]
 
 HEALTHCHECK --interval=5s --timeout=3s \
     CMD ps aux | grep '[c]rond' || exit 1
 
-CMD ["crond", "-f", "-d", "6", "-c", "/etc/crontabs"]
+# Run crond with custom crontabs directory owned by docker user
+# -f: foreground mode
+# -d 0: debug level 0 (most verbose)
+# -c: crontabs directory
+CMD ["crond", "-f", "-d", "0", "-c", "/opt/crontab/crontabs"]
